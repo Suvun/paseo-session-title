@@ -4,11 +4,13 @@
 
 import { execCommand } from "@getpaseo/plugin/server";
 
-const MARK = "session-titles.title";
-const WORKSPACE_MARK = "session-titles.workspaceTitle";
+const MARK = "session-title.title";
+const WORKSPACE_MARK = "session-title.workspaceTitle";
 /** Earlier releases used these keys; agents titled by them must not be renamed again. */
 const LEGACY_MARK = "session-title-cn.title";
+const LEGACY_MARK_2 = "session-titles.title";
 const LEGACY_WORKSPACE_MARK = "session-title-cn.workspaceTitle";
+const LEGACY_WORKSPACE_MARK_2 = "session-titles.workspaceTitle";
 const MAX_CJK_CHARS = 14;
 const MAX_LATIN_CHARS = 60;
 const HELPER_NAME = "会话标题生成";
@@ -66,7 +68,7 @@ async function pickModel(paseo, agent) {
       };
     }
   } catch (error) {
-    console.error("[session-titles] config read failed:", error?.message ?? error);
+    console.error("[session-title] config read failed:", error?.message ?? error);
   }
 
   try {
@@ -75,7 +77,7 @@ async function pickModel(paseo, agent) {
     const model = snapshotAgent?.model ?? snapshotAgent?.runtimeInfo?.model ?? null;
     if (model) return { provider: providerRef(agent.provider, model) };
   } catch (error) {
-    console.error("[session-titles] agent refresh failed:", error?.message ?? error);
+    console.error("[session-title] agent refresh failed:", error?.message ?? error);
   }
   return { provider: providerRef(agent.provider, "") };
 }
@@ -89,7 +91,7 @@ async function firstUserText(paseo, agentId) {
       .find((item) => item?.type === "user_message" && typeof item.text === "string" && item.text.trim());
     return entry?.text ?? "";
   } catch (error) {
-    console.error("[session-titles] timeline read failed:", error?.message ?? error);
+    console.error("[session-title] timeline read failed:", error?.message ?? error);
     return "";
   }
 }
@@ -116,20 +118,20 @@ async function syncWorkspaceTitle(paseo, agent, title) {
     const handle = paseo.workspaces.ref(workspaceId);
     const workspace = await handle.refresh();
     const current = workspace?.title ?? null;
-    const own = workspace?.metadata?.[WORKSPACE_MARK] ?? workspace?.metadata?.[LEGACY_WORKSPACE_MARK] ?? null;
+    const own = workspace?.metadata?.[WORKSPACE_MARK] ?? workspace?.metadata?.[LEGACY_WORKSPACE_MARK] ?? workspace?.metadata?.[LEGACY_WORKSPACE_MARK_2] ?? null;
     const unchanged = current === own;
     if (!unchanged && !isDefaultWorkspaceTitle(current, workspace?.directory ?? agent.cwd)) return;
     if (current === title) return;
     await handle.setTitle(title);
     await handle.setMetadata({ [WORKSPACE_MARK]: title });
   } catch (error) {
-    console.error("[session-titles] workspace title failed:", error?.message ?? error);
+    console.error("[session-title] workspace title failed:", error?.message ?? error);
   }
 }
 
 async function titleAgent(agent, paseo) {
   if (!agent?.id || agent.background || agent.parentAgentId) return;
-  if (agent.metadata && (agent.metadata[MARK] || agent.metadata[LEGACY_MARK])) return;
+  if (agent.metadata && (agent.metadata[MARK] || agent.metadata[LEGACY_MARK] || agent.metadata[LEGACY_MARK_2])) return;
 
   const source = await firstUserText(paseo, agent.id);
   const label = source.trim() || String(agent.title ?? "").trim();
@@ -143,7 +145,7 @@ async function titleAgent(agent, paseo) {
     if (liveTitle && expected && liveTitle !== expected) return;
     if (liveTitle && !expected && liveTitle !== String(agent.title ?? "")) return;
   } catch (error) {
-    console.error("[session-titles] live title check failed:", error?.message ?? error);
+    console.error("[session-title] live title check failed:", error?.message ?? error);
     return;
   }
 
@@ -169,7 +171,7 @@ async function titleAgent(agent, paseo) {
 
   const result = await helper.waitForFinish(HELPER_TIMEOUT_MS);
   if (result?.status !== "idle") {
-    console.error("[session-titles] helper finished with", result?.status ?? "unknown", result?.error ?? "");
+    console.error("[session-title] helper finished with", result?.status ?? "unknown", result?.error ?? "");
     return;
   }
 
@@ -189,7 +191,7 @@ export default function contribute(server) {
     try {
       await titleAgent(agent, context.paseo);
     } catch (error) {
-      console.error("[session-titles]", error?.stack ?? error);
+      console.error("[session-title]", error?.stack ?? error);
     } finally {
       inFlight.delete(agent.id);
     }

@@ -1,4 +1,4 @@
-# paseo-session-titles
+# paseo-session-title
 
 A Paseo plugin that gives every new session a short title **in the session's own language**, and
 keeps the sidebar workspace name in sync with it.
@@ -22,7 +22,7 @@ most 8 words), and other languages work the same way.
 ## Install
 
 ```sh
-paseo plugin add git:starCarlos/paseo-session-title-cn
+paseo plugin add git:starCarlos/paseo-session-title
 ```
 
 Plugins must be enabled on the daemon. A missing `pluginsEnabled` in `config.json` means off:
@@ -40,7 +40,7 @@ On `agent.turn.after`, for the first completed turn of an interactive agent:
 1. Read the first `user_message` from the agent timeline (tail page of 100 entries); fall back to
    the agent title when the timeline read fails.
 2. Skip if the agent is a subagent (`parentAgentId`), a background agent, already titled by this
-   plugin (agent metadata `session-titles.title`), or renamed by hand — the current title must
+   plugin (agent metadata `session-title.title`), or renamed by hand — the current title must
    still equal Paseo's derived first line, or the title this plugin wrote earlier.
 3. Create a hidden helper agent (`background: true`, `autoArchive: true`) with a title prompt, and
    wait for it to finish.
@@ -72,8 +72,8 @@ almost nothing. Path 3 means a session on an expensive model pays for its own ti
 
 ## What it writes
 
-- the generated title on the agent, plus `session-titles.title` in its metadata;
-- the same title on the workspace, plus `session-titles.workspaceTitle` in its metadata.
+- the generated title on the agent, plus `session-title.title` in its metadata;
+- the same title on the workspace, plus `session-title.workspaceTitle` in its metadata.
 
 Nothing else. No files, no network requests of its own, no state outside Paseo's own storage.
 
@@ -102,18 +102,18 @@ Nothing else. No files, no network requests of its own, no state outside Paseo's
 | `Expected config.provider in "provider/model" format` | `SESSION_TITLE_MODEL` missing the model part |
 | `spawn paseo ENOENT` | `paseo` is not on the daemon's `PATH`; set `PASEO_BIN` |
 
-Logs: `paseo plugin logs session-titles`.
+Logs: `paseo plugin logs session-title`.
 
 ## Development
 
 Paseo compiles TypeScript at load, so there is no build step.
 
 ```sh
-git clone https://github.com/starCarlos/paseo-session-title-cn
-cd paseo-session-title-cn
+git clone https://github.com/starCarlos/paseo-session-title
+cd paseo-session-title
 paseo plugin add .            # install the checkout as a directory plugin
-paseo plugin reload session-titles
-paseo plugin logs session-titles
+paseo plugin reload session-title
+paseo plugin logs session-title
 ```
 
 Edits require a reload. A daemon restart reopens open agents before their next prompt, so hook

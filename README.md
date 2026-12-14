@@ -1,4 +1,4 @@
-# paseo-session-titles
+# paseo-session-title
 
 给每个新会话起一个简短标题的 Paseo 插件：**用会话本身的语言**命名，并把侧边栏里它所在的
 workspace 名一起同步。
@@ -17,7 +17,7 @@ Paseo 命名用的是手边现成的东西：
 ## 安装
 
 ```sh
-paseo plugin add git:starCarlos/paseo-session-title-cn
+paseo plugin add git:starCarlos/paseo-session-title
 ```
 
 daemon 上要开着插件开关。`config.json` 里没有 `pluginsEnabled` 就当作关闭：
@@ -33,7 +33,7 @@ paseo daemon config set pluginsEnabled true
 在 `agent.turn.after` 这个钩子上，对交互式会话完成的第一轮：
 
 1. 从会话时间线读第一条 `user_message`（取尾部 100 条那一页）；读不到就退回用会话当前标题。
-2. 跳过这些情况：是子会话（`parentAgentId` 非空）、后台 agent、插件自己已经改过（agent 元数据里的 `session-titles.title`）、以及被手动改过名的——要求当前标题仍等于 Paseo 自动截取的第一行，或等于插件上次写的那个。
+2. 跳过这些情况：是子会话（`parentAgentId` 非空）、后台 agent、插件自己已经改过（agent 元数据里的 `session-title.title`）、以及被手动改过名的——要求当前标题仍等于 Paseo 自动截取的第一行，或等于插件上次写的那个。
 3. 创建一个隐藏的辅助会话（`background: true`、`autoArchive: true`）让它出标题，等它跑完。
 4. 用 `paseo agent update <id> --name <标题>` 改名。Paseo 的 SDK 没有「改 agent 名」的接口，只能用 CLI；`PASEO_BIN` 可以指定可执行文件路径。
 5. 如果 workspace 名还是默认值（空、`main` 这类分支名、或目录名），或者是插件上次写的，就用 `workspaces.ref(id).setTitle()` 一起改掉。
@@ -59,8 +59,8 @@ paseo daemon config set pluginsEnabled true
 
 ## 它写什么
 
-- 会话上的标题，以及它元数据里的 `session-titles.title`；
-- workspace 上的同一个标题，以及它元数据里的 `session-titles.workspaceTitle`。
+- 会话上的标题，以及它元数据里的 `session-title.title`；
+- workspace 上的同一个标题，以及它元数据里的 `session-title.workspaceTitle`。
 
 除此之外不写文件、不存别的状态，自身也不发网络请求。
 
@@ -83,18 +83,18 @@ paseo daemon config set pluginsEnabled true
 | `Expected config.provider in "provider/model" format` | `SESSION_TITLE_MODEL` 缺了模型部分 |
 | `spawn paseo ENOENT` | daemon 的 `PATH` 里没有 `paseo`，设 `PASEO_BIN` |
 
-日志：`paseo plugin logs session-titles`。
+日志：`paseo plugin logs session-title`。
 
 ## 开发
 
 Paseo 在加载时自己编译 TypeScript，没有构建步骤。
 
 ```sh
-git clone https://github.com/starCarlos/paseo-session-title-cn
-cd paseo-session-title-cn
+git clone https://github.com/starCarlos/paseo-session-title
+cd paseo-session-title
 paseo plugin add .            # 以目录插件方式装上当前 checkout
-paseo plugin reload session-titles
-paseo plugin logs session-titles
+paseo plugin reload session-title
+paseo plugin logs session-title
 ```
 
 改完要 reload。daemon 重启后，已打开的会话会在下一次 prompt 前重新 open，所以改了钩子不用重启客户端。

@@ -1,5 +1,5 @@
 {
-  "id": "session-titles",
+  "id": "session-title",
   "name": "会话标题 / Session Titles",
   "description": "按会话本身的语言给新会话和它所在的 workspace 起一个简短标题。(Names each new session and its workspace in the session's own language.)",
   "requirements": {
