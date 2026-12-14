@@ -1,130 +1,111 @@
-# paseo-session-title-cn
+# paseo-session-titles
 
-A Paseo plugin that gives every new session a short Chinese title, and keeps the sidebar
-workspace name in sync with it.
+给每个新会话起一个简短标题的 Paseo 插件：**用会话本身的语言**命名，并把侧边栏里它所在的
+workspace 名一起同步。
 
-[中文说明](README.zh-CN.md)
+[English](README.en.md)
 
-## Why
+## 为什么需要它
 
-Paseo names things with whatever it has at hand:
+Paseo 命名用的是手边现成的东西：
 
-- **Agent (chat) title**: the first line of your prompt, whitespace-collapsed and cut at 60
-  characters. A long prompt is truncated mid-sentence.
-- **Workspace title**: the git branch of a local workspace, so every workspace opened in the same
-  repository reads `main`.
+- **会话（agent）名**：你 prompt 的第一行，压掉多余空白后截 60 个字符。长一点的 prompt 会被从句子中间砍断。
+- **workspace 名**：本地 workspace 用 git 分支名，于是同一个仓库里开的每个 workspace 全叫 `main`。
 
-The sidebar lists workspaces, so a dozen sessions in one repository look identical until you
-rename each one by hand. This plugin replaces both names with a generated title of at most 14
-characters.
+侧边栏列的是 workspace，一个仓库里开十几个会话，看起来一模一样，只能挨个手动改名。这个插件把两个名字都换成生成出来的短标题：中文请求给中文标题（不超过 14 个字），英文请求给英文标题（不超过 8 个词），其他语言同理。
 
-## Install
+## 安装
 
 ```sh
 paseo plugin add git:starCarlos/paseo-session-title-cn
 ```
 
-Plugins must be enabled on the daemon. A missing `pluginsEnabled` in `config.json` means off:
+daemon 上要开着插件开关。`config.json` 里没有 `pluginsEnabled` 就当作关闭：
 
 ```sh
 paseo daemon config set pluginsEnabled true
 ```
 
-Server-side only: no client UI, nothing to click. It runs on the daemon host.
+纯服务端插件，没有界面、没有按钮，跑在 daemon 那台机器上。
 
-## How it works
+## 工作方式
 
-On `agent.turn.after`, for the first completed turn of an interactive agent:
+在 `agent.turn.after` 这个钩子上，对交互式会话完成的第一轮：
 
-1. Read the first `user_message` from the agent timeline (tail page of 100 entries); fall back to
-   the agent title when the timeline read fails.
-2. Skip if the agent is a subagent (`parentAgentId`), a background agent, already titled by this
-   plugin (agent metadata `session-title-cn.title`), or renamed by hand — the current title must
-   still equal Paseo's derived first line, or the title this plugin wrote earlier.
-3. Create a hidden helper agent (`background: true`, `autoArchive: true`) with a title prompt, and
-   wait for it to finish.
-4. Rename with `paseo agent update <id> --name <title>`. Paseo's SDK has no agent rename call, so
-   the CLI does it; `PASEO_BIN` overrides the binary.
-5. If the workspace title is still a default (empty, a branch name such as `main`, or the directory
-   name) or the one this plugin wrote, rename it too with `workspaces.ref(id).setTitle()`.
+1. 从会话时间线读第一条 `user_message`（取尾部 100 条那一页）；读不到就退回用会话当前标题。
+2. 跳过这些情况：是子会话（`parentAgentId` 非空）、后台 agent、插件自己已经改过（agent 元数据里的 `session-titles.title`）、以及被手动改过名的——要求当前标题仍等于 Paseo 自动截取的第一行，或等于插件上次写的那个。
+3. 创建一个隐藏的辅助会话（`background: true`、`autoArchive: true`）让它出标题，等它跑完。
+4. 用 `paseo agent update <id> --name <标题>` 改名。Paseo 的 SDK 没有「改 agent 名」的接口，只能用 CLI；`PASEO_BIN` 可以指定可执行文件路径。
+5. 如果 workspace 名还是默认值（空、`main` 这类分支名、或目录名），或者是插件上次写的，就用 `workspaces.ref(id).setTitle()` 一起改掉。
 
-Agent and workspace titles stay identical, so a sidebar row and the chat inside it read the same.
+会话名和 workspace 名保持一致，侧边栏那一行和里面的会话读起来是同一个名字。
 
-## Choosing the model
+## 选哪个模型
 
-The helper agent uses the first available of:
+辅助会话按顺序取第一个可用的：
 
-1. `SESSION_TITLE_MODEL` on the daemon environment, written as `provider/model`
-   (`opencode/other-llm/deepseek-v4.1-flash`, `codex/gpt-6.3-astra`, …);
-2. the first entry of **Settings → Host → Metadata** (`metadataGeneration.providers`);
-3. the session's own provider and model.
+1. daemon 环境变量 `SESSION_TITLE_MODEL`，写成 `provider/model`（如 `opencode/other-llm/deepseek-v4.1-flash`、`codex/gpt-6.3-astra`）；
+2. 设置 → Host → Metadata 里的第一项（`metadataGeneration.providers`）；
+3. 会话自己的 provider 和模型。
 
-Path 2 is the one to use permanently: point Metadata at a fast, cheap model and titles cost
-almost nothing. Path 3 means a session on an expensive model pays for its own title once.
+长期用第 2 种：把 Metadata 指向一个又快又便宜的模型，命名开销几乎可以忽略。第 3 种意味着用贵模型的会话要自己付一次标题钱。
 
-## Environment
+## 环境变量
 
-| Variable | Meaning |
+| 变量 | 作用 |
 | --- | --- |
-| `SESSION_TITLE_MODEL` | `provider/model` for the title helper; overrides Metadata and the session model |
-| `PASEO_BIN` | Path to the `paseo` binary when it is not on the daemon's `PATH` |
+| `SESSION_TITLE_MODEL` | 辅助会话用的 `provider/model`，覆盖 Metadata 和会话自身模型 |
+| `PASEO_BIN` | daemon 的 `PATH` 里没有 `paseo` 时，指定它的路径 |
 
-## What it writes
+## 它写什么
 
-- the generated title on the agent, plus `session-title-cn.title` in its metadata;
-- the same title on the workspace, plus `session-title-cn.workspaceTitle` in its metadata.
+- 会话上的标题，以及它元数据里的 `session-titles.title`；
+- workspace 上的同一个标题，以及它元数据里的 `session-titles.workspaceTitle`。
 
-Nothing else. No files, no network requests of its own, no state outside Paseo's own storage.
+除此之外不写文件、不存别的状态，自身也不发网络请求。
 
-## Limitations
+## 限制
 
-- **New sessions only.** An existing session is titled after its next completed turn; history is
-  never rewritten in bulk.
-- **One title per session.** Later turns do not update the name, even when the topic drifts.
-- **The built-in generator can win.** Paseo titles a workspace when it is created. If that write
-  lands after this plugin's, the workspace keeps its English generated name. English workspace
-  titles are never overwritten on purpose: they are indistinguishable from a manual rename.
-- **Each new session costs one small model request**, and creates one hidden helper agent that
-  archives itself.
-- **14 characters is a hard clamp.** A title that would run longer is cut, not re-asked.
-- **Provider coverage is thin.** Tested on macOS with `opencode`. The hooks are
-  provider-independent, but `claude`, `codex` and ACP-based providers have not been exercised.
+- **只处理新会话。** 老会话要等它下一次完成回复才会被改名，不会批量改写历史。
+- **一个会话只改一次。** 之后话题变了也不会更新名字。
+- **内置生成器可能抢先。** Paseo 在创建 workspace 时就给它起名；如果那次写入落在插件之后，workspace 会保留英文生成名。英文名不会被强制覆盖——它和手动改名没法区分。
+- **每个新会话多一次小模型请求**，并且会创建一个随即归档的隐藏辅助会话。
+- **长度是硬截断。** 中文超过 14 字、英文超过 60 字符会被切掉，不会重新问一次。
+- **provider 覆盖有限。** 只在 macOS + `opencode` 上实测过；钩子本身与 provider 无关，但 `claude`、`codex` 和 ACP 系 provider 没跑过。
 
-## Troubleshooting
+## 排查
 
-| Symptom | Check |
+| 现象 | 查什么 |
 | --- | --- |
-| Nothing happens at all | `paseo plugin ls` shows `running`? `pluginsEnabled: true`? |
-| `plugin logs` shows nothing per turn | The agent may be a subagent or background agent; both are skipped |
-| Agent renamed, workspace not | The workspace was renamed by hand or by Paseo; defaults are the only ones replaced |
-| `Expected config.provider in "provider/model" format` | `SESSION_TITLE_MODEL` missing the model part |
-| `spawn paseo ENOENT` | `paseo` is not on the daemon's `PATH`; set `PASEO_BIN` |
+| 完全没反应 | `paseo plugin ls` 是不是 `running`？`pluginsEnabled` 是不是 `true`？ |
+| `plugin logs` 里每轮都没有输出 | 可能是子会话或后台 agent，这两类都会跳过 |
+| 会话名变了，workspace 没变 | workspace 被人改过或已被 Paseo 起过名；只有默认名会被替换 |
+| `Expected config.provider in "provider/model" format` | `SESSION_TITLE_MODEL` 缺了模型部分 |
+| `spawn paseo ENOENT` | daemon 的 `PATH` 里没有 `paseo`，设 `PASEO_BIN` |
 
-Logs: `paseo plugin logs session-title-cn`.
+日志：`paseo plugin logs session-titles`。
 
-## Development
+## 开发
 
-Paseo compiles TypeScript at load, so there is no build step.
+Paseo 在加载时自己编译 TypeScript，没有构建步骤。
 
 ```sh
 git clone https://github.com/starCarlos/paseo-session-title-cn
 cd paseo-session-title-cn
-paseo plugin add .            # install the checkout as a directory plugin
-paseo plugin reload session-title-cn
-paseo plugin logs session-title-cn
+paseo plugin add .            # 以目录插件方式装上当前 checkout
+paseo plugin reload session-titles
+paseo plugin logs session-titles
 ```
 
-Edits require a reload. A daemon restart reopens open agents before their next prompt, so hook
-changes apply without restarting the client.
+改完要 reload。daemon 重启后，已打开的会话会在下一次 prompt 前重新 open，所以改了钩子不用重启客户端。
 
-Useful shapes, learned the hard way:
+几个踩出来的接口形状：
 
-- hook handlers are `(payload, context)`; `context.paseo` is the daemon client;
-- timeline entries are `{ item: { type, text }, timestamp, … }`, not a flat `{ type, text }`;
-- `waitForFinish` resolves with `status: "idle"` on success (not `"completed"`) and carries
-  `lastMessage`, which saves a second timeline read;
-- the `update_agent` tool requires an explicit `agentId`; there is no "current agent" default.
+- 钩子处理器签名是 `(payload, context)`，`context.paseo` 就是 daemon 客户端；
+- 时间线条目是 `{ item: { type, text }, timestamp, … }` 套一层，不是扁平的 `{ type, text }`；
+- `waitForFinish` 成功的状态是 `"idle"`（不是 `"completed"`），并且直接带 `lastMessage`，省掉一次时间线读取；
+- `update_agent` 工具必须显式传 `agentId`，没有「默认当前会话」。
 
-## License
+## 许可
 
 MIT

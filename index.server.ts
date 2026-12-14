@@ -4,9 +4,13 @@
 
 import { execCommand } from "@getpaseo/plugin/server";
 
-const MARK = "session-title-cn.title";
-const WORKSPACE_MARK = "session-title-cn.workspaceTitle";
-const MAX_TITLE_CHARS = 14;
+const MARK = "session-titles.title";
+const WORKSPACE_MARK = "session-titles.workspaceTitle";
+/** Earlier releases used these keys; agents titled by them must not be renamed again. */
+const LEGACY_MARK = "session-title-cn.title";
+const LEGACY_WORKSPACE_MARK = "session-title-cn.workspaceTitle";
+const MAX_CJK_CHARS = 14;
+const MAX_LATIN_CHARS = 60;
 const HELPER_NAME = "会话标题生成";
 const HELPER_TIMEOUT_MS = 30_000;
 /** Paseo CLI used for renaming; override when `paseo` is not on the daemon's PATH. */
@@ -32,7 +36,11 @@ function cleanTitle(raw: string): string {
   text = text.replace(/^(标题|会话标题|Title)\s*[:：]\s*/iu, "");
   text = text.replace(/[。，、；：！？.,;:!?]+/gu, " ");
   text = text.replace(/\s+/g, " ").trim();
-  return Array.from(text).slice(0, MAX_TITLE_CHARS).join("").trim();
+  const cjk = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/u.test(text);
+  return Array.from(text)
+    .slice(0, cjk ? MAX_CJK_CHARS : MAX_LATIN_CHARS)
+    .join("")
+    .trim();
 }
 
 function providerRef(provider, model) {
@@ -58,7 +66,7 @@ async function pickModel(paseo, agent) {
       };
     }
   } catch (error) {
-    console.error("[session-title-cn] config read failed:", error?.message ?? error);
+    console.error("[session-titles] config read failed:", error?.message ?? error);
   }
 
   try {
@@ -67,7 +75,7 @@ async function pickModel(paseo, agent) {
     const model = snapshotAgent?.model ?? snapshotAgent?.runtimeInfo?.model ?? null;
     if (model) return { provider: providerRef(agent.provider, model) };
   } catch (error) {
-    console.error("[session-title-cn] agent refresh failed:", error?.message ?? error);
+    console.error("[session-titles] agent refresh failed:", error?.message ?? error);
   }
   return { provider: providerRef(agent.provider, "") };
 }
@@ -81,7 +89,7 @@ async function firstUserText(paseo, agentId) {
       .find((item) => item?.type === "user_message" && typeof item.text === "string" && item.text.trim());
     return entry?.text ?? "";
   } catch (error) {
-    console.error("[session-title-cn] timeline read failed:", error?.message ?? error);
+    console.error("[session-titles] timeline read failed:", error?.message ?? error);
     return "";
   }
 }
@@ -108,20 +116,20 @@ async function syncWorkspaceTitle(paseo, agent, title) {
     const handle = paseo.workspaces.ref(workspaceId);
     const workspace = await handle.refresh();
     const current = workspace?.title ?? null;
-    const own = workspace?.metadata?.[WORKSPACE_MARK] ?? null;
+    const own = workspace?.metadata?.[WORKSPACE_MARK] ?? workspace?.metadata?.[LEGACY_WORKSPACE_MARK] ?? null;
     const unchanged = current === own;
     if (!unchanged && !isDefaultWorkspaceTitle(current, workspace?.directory ?? agent.cwd)) return;
     if (current === title) return;
     await handle.setTitle(title);
     await handle.setMetadata({ [WORKSPACE_MARK]: title });
   } catch (error) {
-    console.error("[session-title-cn] workspace title failed:", error?.message ?? error);
+    console.error("[session-titles] workspace title failed:", error?.message ?? error);
   }
 }
 
 async function titleAgent(agent, paseo) {
   if (!agent?.id || agent.background || agent.parentAgentId) return;
-  if (agent.metadata && agent.metadata[MARK]) return;
+  if (agent.metadata && (agent.metadata[MARK] || agent.metadata[LEGACY_MARK])) return;
 
   const source = await firstUserText(paseo, agent.id);
   const label = source.trim() || String(agent.title ?? "").trim();
@@ -135,7 +143,7 @@ async function titleAgent(agent, paseo) {
     if (liveTitle && expected && liveTitle !== expected) return;
     if (liveTitle && !expected && liveTitle !== String(agent.title ?? "")) return;
   } catch (error) {
-    console.error("[session-title-cn] live title check failed:", error?.message ?? error);
+    console.error("[session-titles] live title check failed:", error?.message ?? error);
     return;
   }
 
@@ -152,15 +160,16 @@ async function titleAgent(agent, paseo) {
     autoArchive: true,
     title: HELPER_NAME,
     prompt:
-      "把下面这条用户请求概括成一个中文标题：8 到 14 个字的名词短语，说明这次做了什么、对什么。" +
-      "必要的英文专有名词可以保留，词间留一个空格。直接输出标题本身，" +
-      "不要标点、引号、解释或前缀。\n\n" +
+      "把下面这条用户请求概括成一个简短标题，使用这条请求本身的语言" +
+      "（中文请求用中文，英文请求用英文，其他语言同理）：中文不超过 14 个字，" +
+      "英文不超过 8 个词，写成名词短语，说明这次做了什么、对什么。" +
+      "专有名词和型号保留原文。直接输出标题本身，不要标点、引号、解释或前缀。\n\n" +
       label.slice(0, 600),
   });
 
   const result = await helper.waitForFinish(HELPER_TIMEOUT_MS);
   if (result?.status !== "idle") {
-    console.error("[session-title-cn] helper finished with", result?.status ?? "unknown", result?.error ?? "");
+    console.error("[session-titles] helper finished with", result?.status ?? "unknown", result?.error ?? "");
     return;
   }
 
@@ -180,7 +189,7 @@ export default function contribute(server) {
     try {
       await titleAgent(agent, context.paseo);
     } catch (error) {
-      console.error("[session-title-cn]", error?.stack ?? error);
+      console.error("[session-titles]", error?.stack ?? error);
     } finally {
       inFlight.delete(agent.id);
     }

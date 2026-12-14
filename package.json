@@ -1,8 +1,8 @@
 {
-  "name": "paseo-session-title-cn",
-  "version": "1.0.0",
+  "name": "paseo-session-titles",
+  "version": "1.1.0",
   "private": true,
-  "description": "Renames each new Paseo session and its workspace to a short Chinese title using a configured model.",
+  "description": "Paseo plugin: name each new session and its workspace in the session's own language.",
   "type": "module",
   "license": "MIT",
   "repository": {

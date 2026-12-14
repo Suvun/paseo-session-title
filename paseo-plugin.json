@@ -1,14 +1,14 @@
 {
-  "id": "session-title-cn",
-  "name": "Session Titles (Chinese)",
-  "description": "Renames each new session and its workspace to a short Chinese title using a model you already have configured.",
+  "id": "session-titles",
+  "name": "会话标题 / Session Titles",
+  "description": "按会话本身的语言给新会话和它所在的 workspace 起一个简短标题。(Names each new session and its workspace in the session's own language.)",
   "requirements": {
     "paseo": ">=0.17.4"
   },
   "translations": {
     "zh-CN": {
-      "name": "会话中文标题",
-      "description": "用已配置的模型把新会话和它所在的 workspace 改成一个简短的中文标题。"
+      "name": "会话标题",
+      "description": "按会话本身的语言给新会话和它所在的 workspace 起一个简短标题。"
     }
   }
 }
