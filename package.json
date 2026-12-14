@@ -1,0 +1,27 @@
+{
+  "name": "paseo-session-title-cn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renames each new Paseo session and its workspace to a short Chinese title using a configured model.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CHANGE_ME/paseo-session-title-cn.git"
+  },
+  "files": [
+    "paseo-plugin.json",
+    "index.server.ts",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.21.3",
+    "typescript": "^5.9.3"
+  }
+}
