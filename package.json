@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CHANGE_ME/paseo-session-title-cn.git"
+    "url": "git+https://github.com/starCarlos/paseo-session-title-cn.git"
   },
   "files": [
     "paseo-plugin.json",
