@@ -17,7 +17,7 @@ Paseo 命名用的是手边现成的东西：
 ## 安装
 
 ```sh
-paseo plugin add git:starCarlos/paseo-session-title
+paseo plugin add git:Suvun/paseo-session-title
 ```
 
 daemon 上要开着插件开关。`config.json` 里没有 `pluginsEnabled` 就当作关闭：
@@ -90,7 +90,7 @@ paseo daemon config set pluginsEnabled true
 Paseo 在加载时自己编译 TypeScript，没有构建步骤。
 
 ```sh
-git clone https://github.com/starCarlos/paseo-session-title
+git clone https://github.com/Suvun/paseo-session-title
 cd paseo-session-title
 paseo plugin add .            # 以目录插件方式装上当前 checkout
 paseo plugin reload session-title

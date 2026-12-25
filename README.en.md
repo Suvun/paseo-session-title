@@ -22,7 +22,7 @@ most 8 words), and other languages work the same way.
 ## Install
 
 ```sh
-paseo plugin add git:starCarlos/paseo-session-title
+paseo plugin add git:Suvun/paseo-session-title
 ```
 
 Plugins must be enabled on the daemon. A missing `pluginsEnabled` in `config.json` means off:
@@ -109,7 +109,7 @@ Logs: `paseo plugin logs session-title`.
 Paseo compiles TypeScript at load, so there is no build step.
 
 ```sh
-git clone https://github.com/starCarlos/paseo-session-title
+git clone https://github.com/Suvun/paseo-session-title
 cd paseo-session-title
 paseo plugin add .            # install the checkout as a directory plugin
 paseo plugin reload session-title
